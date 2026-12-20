@@ -8,6 +8,9 @@ const PORT = process.env.PORT || 3000;
 const TZ = process.env.TZ_AGENDA || "America/Sao_Paulo";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const HORARIOS = (process.env.HORARIOS || "09:00,10:00,11:00,14:00,15:00,16:00,17:00,19:00").split(",").map(s => s.trim());
+// Dias sem agenda. "MM-DD" bloqueia todo ano; "AAAA-MM-DD" bloqueia só aquela data. Natal vem bloqueado por padrão.
+const BLOQUEIOS = (process.env.DIAS_BLOQUEADOS || "12-25").split(",").map(s => s.trim()).filter(Boolean);
+const diaBloqueado = d => BLOQUEIOS.some(b => b.length === 5 ? d.slice(5) === b : d === b);
 
 if (!process.env.DATABASE_URL) {
   console.error("Falta a variável DATABASE_URL (na Railway, adicione um banco Postgres ao projeto).");
@@ -244,7 +247,7 @@ app.post("/api/leads", rateLimit, async (req, res) => {
 app.get("/api/slots", rateLimit, async (req, res) => {
   const dias = Math.min(14, Math.max(1, parseInt(req.query.dias) || 7));
   const r = await pool.query("SELECT slot FROM meetings WHERE status <> 'cancelada' AND slot >= $1", [todayInTZ()]);
-  res.json({ horarios: HORARIOS, ocupados: r.rows.map(x => x.slot), agora: nowSlotKey(), dias });
+  res.json({ horarios: HORARIOS, ocupados: r.rows.map(x => x.slot), bloqueados: BLOQUEIOS, agora: nowSlotKey(), dias });
 });
 
 app.post("/api/meetings", rateLimit, async (req, res) => {
@@ -252,7 +255,7 @@ app.post("/api/meetings", rateLimit, async (req, res) => {
   const session = str(b.session, 64), slot = str(b.horario, 16);
   if (!session || !slot || !SLOT_RE.test(slot)) return res.status(400).json({ erro: "Horário inválido." });
   const hora = slot.slice(11);
-  if (!HORARIOS.includes(hora) || slot <= nowSlotKey()) return res.status(400).json({ erro: "Esse horário não está disponível." });
+  if (!HORARIOS.includes(hora) || slot <= nowSlotKey() || diaBloqueado(slot.slice(0, 10))) return res.status(400).json({ erro: "Esse horário não está disponível." });
   const l = await pool.query("SELECT * FROM leads WHERE session=$1", [session]);
   if (!l.rows.length) return res.status(400).json({ erro: "Preencha o formulário antes de agendar." });
   const lead = l.rows[0];

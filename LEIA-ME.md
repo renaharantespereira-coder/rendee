@@ -40,6 +40,7 @@ As tabelas são criadas sozinhas na primeira vez que o app sobe.
 | `NOTIFY_WEBHOOK_URL` | opcional | Para usar outro serviço no lugar da Z-API, como Evolution API, n8n, Make ou Zapier. O app envia um JSON `{ text, phone }`. |
 | `META_CAPI_TOKEN` | recomendado | Token da API de Conversões da Meta. Com ele, Lead e Schedule também são enviados pelo servidor, o que recupera conversões que o navegador perde. |
 | `META_TEST_EVENT_CODE` | só para testar | Código da aba "Eventos de teste" do Gerenciador de Eventos. Apague depois de testar. |
+| `DIAS_BLOQUEADOS` | opcional | Dias sem agenda, separados por vírgula. `12-25` bloqueia todo ano, e `2027-01-02` bloqueia só aquela data. O padrão é `12-25`. Se você criar a variável, inclua o `12-25` nela também. |
 | `HORARIOS` | opcional | Horários da agenda, separados por vírgula. O padrão é `09:00,10:00,11:00,14:00,15:00,16:00,17:00,19:00`. |
 
 Se nenhuma variável de aviso estiver configurada, o app continua funcionando normalmente. Os leads só não chegam no WhatsApp.

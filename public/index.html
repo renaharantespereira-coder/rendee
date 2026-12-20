@@ -562,7 +562,8 @@ const CONFIG = {
   endpoint: "/api",
   diasAgenda: 7,
   horarios: ["09:00","10:00","11:00","14:00","15:00","16:00","17:00","19:00"],
-  ocupados: []
+  ocupados: [],
+  bloqueados: ["12-25"]
 };
 
 /* rastreamento */
@@ -594,7 +595,7 @@ async function postJSON(path, body) {
   return data;
 }
 async function loadSlots() {
-  try { const r = await fetch(CONFIG.endpoint + "/slots"); const d = await r.json(); CONFIG.horarios = d.horarios; CONFIG.ocupados = d.ocupados; } catch (e) {}
+  try { const r = await fetch(CONFIG.endpoint + "/slots"); const d = await r.json(); CONFIG.horarios = d.horarios; CONFIG.ocupados = d.ocupados; CONFIG.bloqueados = d.bloqueados || CONFIG.bloqueados; } catch (e) {}
 }
 function busy(btn, on) { btn.disabled = on; btn.style.opacity = on ? .6 : ""; }
 const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
@@ -759,6 +760,7 @@ function buildAgenda() {
   while (n < CONFIG.diasAgenda) {
     d.setDate(d.getDate() + 1);
     if (d.getDay() === 0) continue;
+    if (CONFIG.bloqueados.some(b => b.length === 5 ? isoLocal(d).slice(5) === b : isoLocal(d) === b)) continue;
     const iso = isoLocal(d);
     const btn = document.createElement("button");
     btn.type = "button"; btn.className = "day";
