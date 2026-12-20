@@ -44,6 +44,7 @@ async function migrate() {
       created_at TIMESTAMPTZ DEFAULT now()
     );
     CREATE INDEX IF NOT EXISTS leads_time ON leads (created_at);
+    ALTER TABLE leads ADD COLUMN IF NOT EXISTS meta JSONB;
 
     CREATE TABLE IF NOT EXISTS meetings (
       id BIGSERIAL PRIMARY KEY,
@@ -153,6 +154,50 @@ function leadText(l, extra = "") {
   ].filter(Boolean).join("\n");
 }
 
+/* ---------- Meta: API de Conversões ---------- */
+const META_PIXEL_ID = process.env.META_PIXEL_ID || "1184243840759819";
+const META_API_VERSION = process.env.META_API_VERSION || "v25.0";
+const sha = v => crypto.createHash("sha256").update(String(v).trim().toLowerCase()).digest("hex");
+function metaFrom(req, b) {
+  const m = (b && typeof b.meta === "object" && b.meta) || {};
+  return {
+    fbp: str(m.fbp, 120), fbc: str(m.fbc, 200), url: str(m.url, 500),
+    ip: req.ip || null, ua: str(req.get("user-agent") || "", 400)
+  };
+}
+async function capi(eventName, lead, meta, custom = {}) {
+  const token = process.env.META_CAPI_TOKEN;
+  if (!token || !META_PIXEL_ID) return;
+  const user_data = {
+    ph: [sha("55" + lead.whats)],
+    fn: [sha(lead.nome.split(" ")[0])],
+    external_id: [sha(lead.session)],
+    ct: [sha("brusque")], st: [sha("sc")], country: [sha("br")]
+  };
+  if (meta.ip) user_data.client_ip_address = meta.ip;
+  if (meta.ua) user_data.client_user_agent = meta.ua;
+  if (meta.fbp) user_data.fbp = meta.fbp;
+  if (meta.fbc) user_data.fbc = meta.fbc;
+  const body = {
+    data: [{
+      event_name: eventName,
+      event_time: Math.floor(Date.now() / 1000),
+      event_id: `${lead.session}-${eventName.toLowerCase()}`,   // o mesmo eventID do pixel no navegador
+      action_source: "website",
+      event_source_url: meta.url || undefined,
+      user_data,
+      custom_data: custom
+    }]
+  };
+  if (process.env.META_TEST_EVENT_CODE) body.test_event_code = process.env.META_TEST_EVENT_CODE;
+  try {
+    const r = await fetch(`https://graph.facebook.com/${META_API_VERSION}/${META_PIXEL_ID}/events?access_token=${encodeURIComponent(token)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+    });
+    if (!r.ok) console.error("API de Conversões recusou", eventName, r.status, (await r.text()).slice(0, 300));
+  } catch (e) { console.error("API de Conversões falhou:", e.message); }
+}
+
 /* ---------- API pública ---------- */
 app.post("/api/events", rateLimit, async (req, res) => {
   const b = req.body || {};
@@ -180,16 +225,18 @@ app.post("/api/leads", rateLimit, async (req, res) => {
     temperatura: temperatura(situacao, vencimento),   // calculado no servidor, não confia no navegador
     calc: cleanJSON(b.calc, 6), utm: cleanJSON(b.utm, 12)
   };
+  const meta = metaFrom(req, b);
   const r = await pool.query(
-    `INSERT INTO leads (session,nome,whats,tem,situacao,vencimento,qtd,bairro,tipo,quartos,temperatura,calc,utm)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+    `INSERT INTO leads (session,nome,whats,tem,situacao,vencimento,qtd,bairro,tipo,quartos,temperatura,calc,utm,meta)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
      ON CONFLICT (session) DO UPDATE SET nome=EXCLUDED.nome, whats=EXCLUDED.whats, situacao=EXCLUDED.situacao,
        vencimento=EXCLUDED.vencimento, qtd=EXCLUDED.qtd, bairro=EXCLUDED.bairro, tipo=EXCLUDED.tipo,
        quartos=EXCLUDED.quartos, temperatura=EXCLUDED.temperatura
      RETURNING id, (xmax = 0) AS novo`,
-    [lead.session, lead.nome, lead.whats, lead.tem, lead.situacao, lead.vencimento, lead.qtd, lead.bairro, lead.tipo, lead.quartos, lead.temperatura, lead.calc, lead.utm]
+    [lead.session, lead.nome, lead.whats, lead.tem, lead.situacao, lead.vencimento, lead.qtd, lead.bairro, lead.tipo, lead.quartos, lead.temperatura, lead.calc, lead.utm, meta]
   );
   const { id, novo } = r.rows[0];
+  if (novo) capi("Lead", lead, meta, { lead_type: lead.temperatura, imoveis: lead.qtd || "" });
   if (novo) notify(leadText(lead, lead.temperatura === "frio" ? "Contrato longo: chamar perto do vencimento." : "Está escolhendo horário. Se não marcar em 10 minutos, chama no WhatsApp.")).catch(() => {});
   res.json({ ok: true, id, temperatura: lead.temperatura });
 });
@@ -226,6 +273,7 @@ app.post("/api/meetings", rateLimit, async (req, res) => {
   const [d, h] = slot.split(" ");
   const quando = new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   notify(leadText(lead, `📅 Reunião marcada: ${quando} às ${h}`)).catch(() => {});
+  capi("Schedule", lead, { ...(lead.meta || {}), ...Object.fromEntries(Object.entries(metaFrom(req, b)).filter(([, v]) => v)) }, { imoveis: lead.qtd || "" });
   res.json({ ok: true });
 });
 

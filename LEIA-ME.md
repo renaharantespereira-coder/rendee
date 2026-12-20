@@ -38,6 +38,8 @@ As tabelas são criadas sozinhas na primeira vez que o app sobe.
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | opcional | Avisos no Telegram, de graça e pelo canal oficial. |
 | `ZAPI_INSTANCE`, `ZAPI_TOKEN`, `ZAPI_CLIENT_TOKEN` | opcional | Para os avisos saírem pela Z-API. |
 | `NOTIFY_WEBHOOK_URL` | opcional | Para usar outro serviço no lugar da Z-API, como Evolution API, n8n, Make ou Zapier. O app envia um JSON `{ text, phone }`. |
+| `META_CAPI_TOKEN` | recomendado | Token da API de Conversões da Meta. Com ele, Lead e Schedule também são enviados pelo servidor, o que recupera conversões que o navegador perde. |
+| `META_TEST_EVENT_CODE` | só para testar | Código da aba "Eventos de teste" do Gerenciador de Eventos. Apague depois de testar. |
 | `HORARIOS` | opcional | Horários da agenda, separados por vírgula. O padrão é `09:00,10:00,11:00,14:00,15:00,16:00,17:00,19:00`. |
 
 Se nenhuma variável de aviso estiver configurada, o app continua funcionando normalmente. Os leads só não chegam no WhatsApp.
@@ -65,11 +67,22 @@ Atenção ao domínio sem www: a Railway exige CNAME na raiz, e o DNS do Registr
 
 ## 5. Pixel e campanhas
 
-- Cole o Meta Pixel no `<head>` do arquivo `public/index.html`. O lugar está marcado com um comentário.
-- A página já dispara estes eventos:
-  - `Lead` e `Schedule`, como eventos padrão;
-  - `form_start`, `form_step`, `lead_qualificado`, `lead_frio`, `calc_use` e `calc_cta`, como eventos personalizados.
-- Use UTM nos anúncios, por exemplo `?utm_source=meta&utm_campaign=lancamento&utm_content=video-chave`. O painel mostra de qual campanha e de qual criativo veio cada lead.
+O Meta Pixel (ID 1184243840759819) já está instalado na página. Ele dispara:
+
+- `PageView` a cada visita;
+- `Lead` quando o dono conclui o cadastro, e `Schedule` quando marca a reunião;
+- `form_start`, `calc_cta` e `lead_qualificado` como eventos personalizados.
+
+`Lead` e `Schedule` também saem pelo servidor, pela API de Conversões, com o mesmo `event_id`. Assim a Meta junta os dois e não conta em dobro. Para ligar o envio pelo servidor, crie a variável `META_CAPI_TOKEN` na Railway.
+
+Para testar:
+
+1. No Gerenciador de Eventos, abra **Eventos de teste** e copie o código.
+2. Coloque esse código na variável `META_TEST_EVENT_CODE`.
+3. Preencha o formulário do site. Os eventos devem aparecer marcados como Navegador e Servidor.
+4. Depois, apague a variável `META_TEST_EVENT_CODE`.
+
+Use UTM nos anúncios, por exemplo `?utm_source=meta&utm_campaign=lancamento&utm_content=numero`. O painel mostra de qual campanha e de qual criativo veio cada lead.
 
 ## 6. Usar o painel
 

@@ -9,11 +9,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<!--
-  PIXEL: cole aqui o Meta Pixel / GA4.
-  Eventos disparados: page_view, calc_use, calc_cta, form_start, form_step, form_abandon,
-  Lead, lead_qualificado, lead_frio, sem_imovel, Schedule.
--->
+<!-- Meta Pixel. Lead e Schedule também vão pelo servidor (API de Conversões), com o mesmo event_id para não contar em dobro. -->
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1184243840759819');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1184243840759819&ev=PageView&noscript=1"></noscript>
 <style>
 :root{
   --bg:#F3F5F9;
@@ -547,10 +553,18 @@ function track(event, data = {}) {
   const payload = { event, session: SESSION, ts: new Date().toISOString(), ...data };
   window.dataLayer = window.dataLayer || []; window.dataLayer.push(payload);
   if (typeof fbq === "function") {
-    const std = { Lead: "Lead", Schedule: "Schedule" };
-    std[event] ? fbq("track", std[event], data) : fbq("trackCustom", event, data);
+    const STD = ["Lead", "Schedule"];
+    const CUSTOM = ["form_start", "calc_cta", "lead_qualificado"];
+    if (STD.includes(event)) fbq("track", event, data, { eventID: eventId(event) });
+    else if (CUSTOM.includes(event)) fbq("trackCustom", event, data);
   }
   send("/events", payload);
+}
+function eventId(event) { return `${SESSION}-${event.toLowerCase()}`; }
+function cookie(name) { const m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)")); return m ? decodeURIComponent(m[1]) : null; }
+function metaIds() {
+  const fbclid = new URLSearchParams(location.search).get("fbclid");
+  return { fbp: cookie("_fbp"), fbc: cookie("_fbc") || (fbclid ? `fb.1.${Date.now()}.${fbclid}` : null), url: location.href };
 }
 function send(path, body) {
   fetch(CONFIG.endpoint + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
@@ -692,7 +706,7 @@ form.addEventListener("click", async e => {
     Object.assign(lead, { nome, whats, temperatura: temperatura() });
     busy(b, true);
     try {
-      const r = await postJSON("/leads", lead);
+      const r = await postJSON("/leads", { ...lead, meta: metaIds() });
       lead.temperatura = r.temperatura; lead.criado = new Date().toISOString();
     } catch (err) { document.getElementById("errContato").textContent = err.message; busy(b, false); return; }
     busy(b, false);
@@ -703,7 +717,7 @@ form.addEventListener("click", async e => {
   if (step === "agenda") {
     if (!lead.horario) { document.getElementById("errAgenda").textContent = "Escolha um dia e um horário."; return; }
     busy(b, true);
-    try { await postJSON("/meetings", { session: SESSION, horario: lead.horario }); }
+    try { await postJSON("/meetings", { session: SESSION, horario: lead.horario, meta: metaIds() }); }
     catch (err) {
       document.getElementById("errAgenda").textContent = err.message; busy(b, false);
       if (err.status === 409) { const keep = diaSel; await loadSlots(); diaSel = keep; buildSlots(); }
