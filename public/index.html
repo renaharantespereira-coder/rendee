@@ -122,6 +122,12 @@ section{padding:96px 0}
 .calc-out .fine{font-size:12px;color:var(--ink-2);margin:14px 0 24px}
 .calc-out .btn{margin-top:auto}
 
+/* canais */
+.channels{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:22px 24px;border-bottom:1px solid var(--line)}
+.ch-label{color:var(--ink-2);font-size:15px;margin-right:8px}
+.ch{font-weight:700;font-size:20px;letter-spacing:-.02em;padding:10px 18px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+@media (max-width:560px){.channels{padding:18px 0}.ch-label{width:100%}}
+
 /* demanda */
 .demand{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:36px 32px}
 .demand article{border-top:2px solid var(--ink);padding-top:22px}
@@ -217,6 +223,9 @@ section{padding:96px 0}
 .slot:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}
 .ok{width:56px;height:56px;border-radius:16px;background:var(--gain);display:grid;place-items:center;margin-bottom:20px}
 
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.foot a{color:var(--ink);font-weight:600;text-decoration:none}
+.foot a:hover{color:var(--cobalt)}
 footer{padding:36px 0;font-size:14px;color:var(--ink-2);border-top:1px solid var(--line)}
 
 @media (max-width:960px){
@@ -295,6 +304,11 @@ footer{padding:36px 0;font-size:14px;color:var(--ink-2);border-top:1px solid var
     <div><strong>R$ 218</strong><span>diária média de temporada em Brusque</span></div>
     <div><strong>20%</strong><span>nossa parte, só sobre o que o imóvel faturar</span></div>
     <div><strong>R$ 0</strong><span>de mensalidade, taxa de entrada ou fidelidade</span></div>
+  </div>
+  <div class="channels">
+    <span class="ch-label">Seu imóvel anunciado onde o hóspede procura</span>
+    <span class="ch">Airbnb</span>
+    <span class="ch">Booking.com</span>
   </div>
 </div>
 
@@ -420,6 +434,7 @@ footer{padding:36px 0;font-size:14px;color:var(--ink-2);border-top:1px solid var
     <div class="faq">
       <details><summary>E se o hóspede estragar alguma coisa?</summary><p>Seu imóvel tem três camadas de proteção. Antes: o Airbnb verifica a identidade do hóspede e bloqueia reservas com risco de festa ou dano. Durante: fazemos vistoria com fotos em toda entrada e saída. Depois: se o hóspede não pagar o dano, a gente abre o pedido pelo AirCover, a proteção do Airbnb para anfitriões, que cobre até US$ 3 milhões em danos ao imóvel e aos seus pertences, além de US$ 1 milhão em responsabilidade civil. Você não precisa correr atrás de nada, e cada ocorrência fica registrada no seu painel.</p><p>O AirCover vale para reservas feitas pelo Airbnb e segue os termos da plataforma. Para reservas de outros canais, explicamos na conversa como o imóvel fica protegido.</p></details>
       <details><summary>Meu imóvel está alugado. Faz sentido conversar agora?</summary><p>Faz. A gente planeja a troca pra quando o contrato acabar, assim o imóvel não fica parado nem um mês.</p></details>
+      <details><summary>Onde o meu imóvel vai ser anunciado?</summary><p>No Airbnb e no Booking.com, as duas maiores plataformas de hospedagem. A gente cria e cuida dos dois anúncios e mantém um calendário único, para nunca ter duas reservas na mesma data.</p></details>
       <details><summary>Quem paga limpeza e contas?</summary><p>A limpeza é cobrada do hóspede em cada reserva. Condomínio e contas fixas seguem com o proprietário, e mostramos o efeito disso no resultado antes de você decidir.</p></details>
       <details><summary>Meu condomínio permite aluguel por temporada?</summary><p>Verificamos a convenção do prédio antes de qualquer anúncio. Se houver restrição, avisamos e não seguimos.</p></details>
     </div>
@@ -534,7 +549,10 @@ footer{padding:36px 0;font-size:14px;color:var(--ink-2);border-top:1px solid var
 </section>
 </main>
 
-<footer><div class="wrap">Rendee Gestão de Temporada, Brusque, SC.</div></footer>
+<footer><div class="wrap foot">
+  <span>Rendee Gestão de Temporada, Brusque, SC.</span>
+  <a href="mailto:contato@rendee.com.br">contato@rendee.com.br</a>
+</div></footer>
 
 <script>
 const CONFIG = {
