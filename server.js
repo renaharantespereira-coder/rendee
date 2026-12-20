@@ -335,6 +335,11 @@ app.get("/api/admin/export.csv", auth, async (req, res) => {
 app.get("/admin", auth, (req, res) => res.sendFile(path.join(__dirname, "admin.html")));
 app.get("/health", async (req, res) => { await pool.query("SELECT 1"); res.send("ok"); });
 
+// Página: procura em public/index.html e, se não achar, em index.html na raiz do projeto
+const fs = require("fs");
+const PAGE = [path.join(__dirname, "public", "index.html"), path.join(__dirname, "index.html")].find(f => fs.existsSync(f));
+console.log(PAGE ? `Página encontrada em ${path.relative(__dirname, PAGE)}` : "ATENÇÃO: index.html não encontrado. Confira se a pasta public subiu pro GitHub.");
+app.get(["/", "/index.html"], (req, res) => PAGE ? res.sendFile(PAGE) : res.status(404).send("Página não encontrada: suba o arquivo public/index.html."));
 app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"], maxAge: "5m" }));
 
 app.use((err, req, res, next) => {
